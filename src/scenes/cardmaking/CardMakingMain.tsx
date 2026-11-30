@@ -6,7 +6,7 @@ import { Pressable } from '../../touch/Pressable'
 import chevronSvg from '../lobby/assets/chevron-down.svg'
 import { PRE_QUESTIONS } from '../prequestion/prequestionData'
 import { usePrequestion } from '../prequestion/prequestionStore'
-import { CARD_MAKING, cardProgress, cardReveal } from './cardProgress'
+import { CARD_MAKING, cardDocked, cardProgress, cardReveal } from './cardProgress'
 import { DotField } from './DotField'
 import styles from './CardMaking.module.css'
 
@@ -23,6 +23,7 @@ export function CardMakingMain() {
 
   useEffect(() => {
     cardReveal.set(0)
+    cardDocked.set(0)
     // 개발용: 주소에 ?progress=0.4 를 붙이면 그 진행률에 멈춰 둔다 (Figma 40% 화면과 비교할 때)
     const pinned = import.meta.env.DEV ? new URLSearchParams(location.search).get('progress') : null
     if (pinned !== null) {

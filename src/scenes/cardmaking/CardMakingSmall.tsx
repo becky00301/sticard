@@ -3,7 +3,8 @@ import { GridBackground } from '../../components/GridBackground'
 import { answerSummaries } from '../prequestion/prequestionData'
 import { usePrequestion } from '../prequestion/prequestionStore'
 import rabbitOrb from './assets/rabbit-orb.png'
-import { cardProgress, cardReveal } from './cardProgress'
+import { StoryCardSmall } from '../story/StoryCardSmall'
+import { cardDocked, cardProgress, cardReveal } from './cardProgress'
 import styles from './CardMaking.module.css'
 
 /**
@@ -77,11 +78,16 @@ export function CardMakingSmall() {
   // Figma 앞면 단계(1500:7894)에서는 구조도 전체가 오른쪽 3 · 위 16 만큼 옮겨져 있다
   const shiftX = useTransform(cardReveal, [0, 1], [0, 3])
   const shiftY = useTransform(cardReveal, [0, 1], [0, -16])
+  // 큰 화면에서 이야기로 스크롤하면: 구조도는 위로 빠지고, 오늘의 나 가로 카드가 아래에서 올라온다
+  const diagramOut = useTransform(cardDocked, [0, 1], [0, -252])
+  const diagramFade = useTransform(cardDocked, [0, 0.7], [1, 0])
+  const cardIn = useTransform(cardDocked, [0, 1], [252, 0])
 
   return (
     <div className={styles.screen}>
       <GridBackground offsetX={19.56} offsetY={40.85} />
 
+      <motion.div className={styles.diagramWrap} style={{ y: diagramOut, opacity: diagramFade }}>
       <motion.div className={styles.diagramWrap} style={{ x: shiftX, y: shiftY }}>
       <svg className={styles.diagram} width="639" height="252" viewBox="0 0 639 252" aria-hidden>
         <defs>
@@ -165,6 +171,11 @@ export function CardMakingSmall() {
           {s.text}
         </motion.span>
       ))}
+      </motion.div>
+      </motion.div>
+
+      <motion.div className={styles.diagramWrap} style={{ y: cardIn }}>
+        <StoryCardSmall />
       </motion.div>
     </div>
   )

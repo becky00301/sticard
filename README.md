@@ -107,7 +107,12 @@ npm run ios          # 아이패드 앱(Capacitor)으로 빌드하고 Xcode 열�
 - 카드나 click! 을 누르면 **그 자리에서 뒤집힌다** (같은 화면 안에서 이어지는 애니메이션): 뒷면이 옆으로 돌아 사라지고
   앞면(오늘의 나 카드 — 토끼, `src/cards/art/large/rabbit.svg`)이 이어서 돌며 커진다. 배경은 검정(격자 40%)으로,
   검은 동그라미 4개는 초록이 되어 양옆으로 촥 열린다 (Figma 처럼 두 개는 카드 뒤로). 작은 화면 별 카드는 토끼 얼굴로 바뀌고
-  구조도가 Figma 앞면 단계 자리(오른쪽 3 · 위 16)로 살짝 옮겨진다. 다 뒤집히면 아래에 Scroll (다음 화면은 아직)
+  구조도가 Figma 앞면 단계 자리(오른쪽 3 · 위 16)로 살짝 옮겨진다. 뒷면은 가속하며 휙, 앞면은 탄력 있게 쏵 (약 0.8초)
+- 다 뒤집히면 **여기서부터 아래로 스크롤** (Scroll 을 누르면 부드럽게 내려감): 오늘의 이야기 4컷 (Figma 이야기 뉴스 1500:16095) —
+  폴라로이드 카드가 화면에 들어올 때 옆에서 날아와 놓인다. 맨 아래 "스티커 만들러 가기" (`src/scenes/story/StoryNews.tsx`, 그림 `assets/story-*.webp`)
+- 이야기(흰 화면)가 보이기 시작하면(140px 스크롤) **카드가 위로 휙 올라가 작은 화면으로**: 큰 화면 카드는 위로 날아가 사라지고,
+  작은 화면은 구조도가 위로 빠지며 가로형 오늘의 나 카드(Figma 1500:8223)가 아래에서 올라온다. 다시 맨 위로(70px 이하) 올리면 되돌아온다.
+  (`src/scenes/story/StoryCardSmall.tsx`, 기준 px 은 `cardProgress.ts` 의 `DOCK_AT`)
 - 시간: `src/scenes/cardmaking/cardProgress.ts` 의 `CARD_MAKING`.
   개발할 때 주소에 `?progress=0.4` 를 붙이면 그 진행률에 멈춰 둔다 (예: `http://localhost:5173/?progress=0.4#/prequestion-done`)
 
