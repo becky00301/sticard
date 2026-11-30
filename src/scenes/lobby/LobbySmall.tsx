@@ -4,13 +4,13 @@ import { CardSlot } from '../../cards/CardSlot'
 import { CARD_SIZE } from '../../cards/cards'
 import { GridBackground } from '../../components/GridBackground'
 import { cx } from '../../lib/cx'
-import { StickerCrop } from '../../stickers'
+import { StickerCrop, StickerImage } from '../../stickers'
 import { Pressable } from '../../touch/Pressable'
 import { usePress } from '../../touch/usePress'
 import checkSvg from './assets/check.svg'
 import chevronSvg from './assets/chevron-down.svg'
 import { BalloonInput } from './BalloonInput'
-import { BALLOON_COLORS, SHELF_CARDS, SHELF_START_SCROLL, SHELF_STICKERS } from './lobbyData'
+import { BALLOON_COLORS, madeShelfSticker, SHELF_CARDS, SHELF_START_SCROLL, SHELF_STICKERS, type ShelfSticker } from './lobbyData'
 import { LOBBY_MOTION as M } from './lobbyMotion'
 import { useLobby, type LobbyMode, isBalloonReady } from './lobbyStore'
 import { ModeToggle } from './ModeToggle'
@@ -64,13 +64,16 @@ export function LobbySmall() {
 }
 
 /** 스티커 칸들의 x 위치 (목록 안 기준) — 화면에 처음 보이는 칸부터 차례로 움직이게 할 때 사용 */
-const STICKER_X = SHELF_STICKERS.reduce<number[]>((xs, _s, i) => {
-  xs.push(i === 0 ? 0 : xs[i - 1] + SHELF_STICKERS[i - 1].width + 12)
-  return xs
-}, [])
+function stickerX(items: ShelfSticker[]) {
+  return items.reduce<number[]>((xs, _s, i) => {
+    xs.push(i === 0 ? 0 : xs[i - 1] + items[i - 1].width + 12)
+    return xs
+  }, [])
+}
 
-function firstVisibleSticker(scrollLeft: number) {
-  const i = STICKER_X.findIndex((x, k) => x + SHELF_STICKERS[k].width > scrollLeft)
+function firstVisibleSticker(items: ShelfSticker[], scrollLeft: number) {
+  const xs = stickerX(items)
+  const i = xs.findIndex((x, k) => x + items[k].width > scrollLeft)
   return Math.max(0, i)
 }
 
@@ -80,20 +83,40 @@ function StickerShelf() {
   const [firstVisible, setFirstVisible] = useState(0)
   const selected = useLobby((s) => s.selected)
   const toggleSelect = useLobby((s) => s.toggleSelect)
+  const made = useLobby((s) => s.madeStickers)
+  // 오늘 만든 스티커는 날짜 순서대로 맨 뒤에
+  const items = [...SHELF_STICKERS, ...made.map(madeShelfSticker)]
+  /** 방금 만든 스티커 칸 — 들어올 때 거기로 스크롤하고 톡 튀어나온다 */
+  const [fresh] = useState(() => {
+    const id = useLobby.getState().justMade
+    return id ? items.findIndex((s, i) => i >= SHELF_STICKERS.length && s.stickerId === id) : -1
+  })
 
   useLayoutEffect(() => {
-    if (ref.current) ref.current.scrollLeft = SHELF_START_SCROLL
+    const el = ref.current
+    if (!el) return
+    el.scrollLeft = SHELF_START_SCROLL
+    if (fresh < 0) return
+    useLobby.getState().consumeJustMade()
+    // 다른 칸들이 나타난 뒤 만든 스티커 칸까지 부드럽게 넘겨 준다
+    const t = window.setTimeout(() => {
+      const x = stickerX(items)[fresh]
+      el.scrollTo({ left: Math.max(0, x + items[fresh].width - el.clientWidth + 40), behavior: 'smooth' })
+    }, 450)
+    return () => window.clearTimeout(t)
+    // 처음 그릴 때 한 번만
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
   const onScroll = () => {
-    const i = firstVisibleSticker(ref.current?.scrollLeft ?? 0)
+    const i = firstVisibleSticker(items, ref.current?.scrollLeft ?? 0)
     if (i !== firstVisible) setFirstVisible(i)
   }
 
   return (
     <div ref={ref} className={cx('scroll-x', styles.shelf)} onScroll={onScroll}>
       <div className={styles.stickerRow}>
-        {SHELF_STICKERS.map((s, i) => {
+        {items.map((s, i) => {
           // 화면 왼쪽에 보이는 칸부터 차례로
           const order = Math.max(0, i - firstVisible)
           const delayIn = M.enterDelay + order * M.sticker.stagger
@@ -121,7 +144,18 @@ function StickerShelf() {
                   animate={{ scale: isSel ? M.select.stickerScale : 1 }}
                   transition={M.select.spring}
                 >
-                  <StickerCrop id={s.stickerId} crop={s.crop} width={s.box.w} height={s.box.h} />
+                  {s.crop ? (
+                    <StickerCrop id={s.stickerId} crop={s.crop} width={s.box.w} height={s.box.h} />
+                  ) : (
+                    // 만든 스티커 — 그림 한 장. 처음 들어올 땐 통통 튀며 커진다
+                    <motion.div
+                      initial={i === fresh ? { scale: 0.2, rotate: -12 } : false}
+                      animate={{ scale: 1, rotate: 0 }}
+                      transition={{ type: 'spring', stiffness: 220, damping: 11, delay: 0.75 }}
+                    >
+                      <StickerImage id={s.stickerId} width={s.box.w} height={s.box.h} />
+                    </motion.div>
+                  )}
                 </motion.div>
               </motion.div>
               <motion.span

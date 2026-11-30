@@ -49,6 +49,13 @@ interface LobbyState {
   balloonRequest: BalloonRequest | null
   selected: LobbySelection | null
   placed: PlacedItem[]
+  /** 오늘의 이야기로 만든 스티커 — 작은 화면 스티커 목록 맨 뒤에 붙는다 */
+  madeStickers: string[]
+  /** 방금 만든 스티커가 있으면 로비에 들어올 때 그 칸으로 스크롤하고 골라 둔다 (한 번 쓰면 비움) */
+  justMade: string | null
+  /** 스티커 완성 → "스티커 붙이러 가기": 목록에 넣고, Sticker 보기에서 골라 둔다 (큰 화면을 누르면 바로 붙음) */
+  addMadeSticker(stickerId: string, shelfIndex: number): void
+  consumeJustMade(): void
   setMode(mode: LobbyMode): void
   setBalloonColor(color: string): void
   setBalloonText(text: string): void
@@ -108,6 +115,22 @@ export const useLobby = create<LobbyState>((set, get) => ({
   balloonRequest: null,
   selected: null,
   placed: INITIAL_PLACED,
+  madeStickers: [],
+  justMade: null,
+  addMadeSticker: (stickerId, shelfIndex) =>
+    set((s) => {
+      const madeStickers = s.madeStickers.includes(stickerId) ? s.madeStickers : [...s.madeStickers, stickerId]
+      const index = shelfIndex + madeStickers.indexOf(stickerId)
+      return {
+        madeStickers,
+        justMade: stickerId,
+        mode: 'sticker',
+        balloonInk: false,
+        balloonRequest: null,
+        selected: { kind: 'sticker', stickerId, index },
+      }
+    }),
+  consumeJustMade: () => set({ justMade: null }),
   // 보기를 바꾸면 풍선 손글씨 칸이 사라지므로 잉크·기다리던 자리도 같이 버린다
   setMode: (mode) => set({ mode, selected: null, balloonInk: false, balloonRequest: null }),
   setBalloonColor: (balloonColor) => set({ balloonColor }),

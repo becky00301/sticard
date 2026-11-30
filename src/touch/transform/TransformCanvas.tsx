@@ -165,6 +165,9 @@ export function TransformCanvas({
   }
 
   const register = useCallback<Register>((id, entry) => {
+    // 새로 생긴 항목은 맨 위에 (처음부터 있던 것들은 놓인 순서대로 쌓임) —
+    // 붙이려고 누른 자리의 스티커가 눌리며 위로 올라와도 새로 붙인 것이 가려지지 않게
+    if (!items.current.has(id)) entry.mv.z.set(++zTop.current)
     items.current.set(id, entry)
     return () => {
       if (items.current.get(id) === entry) items.current.delete(id)

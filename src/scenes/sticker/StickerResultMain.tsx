@@ -4,6 +4,8 @@ import { useFlow } from '../../flow/flowStore'
 import { Pressable } from '../../touch/Pressable'
 import chevronSvg from '../lobby/assets/chevron-down.svg'
 import stickerLetsGo from './assets/sticker-lets-go.webp'
+import { SHELF_STICKERS } from '../lobby/lobbyData'
+import { useLobby } from '../lobby/lobbyStore'
 import { useTalk } from './talkStore'
 import { DEMO_SENTENCE } from './useSpeech'
 import styles from './StickerResult.module.css'
@@ -53,7 +55,15 @@ export function StickerResultMain() {
       {/* 아래 흐림 띠 + 버튼 */}
       <div className={styles.fade} />
       <motion.div className={styles.ctaWrap} initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4, delay: 1.1 }}>
-        <Pressable className={styles.cta} pressedScale={0.97} onPress={() => go('lobby')}>
+        <Pressable
+          className={styles.cta}
+          pressedScale={0.97}
+          onPress={() => {
+            // 만든 스티커를 로비 스티커 목록 맨 뒤에 넣고 골라 둔다 → 큰 화면을 누르면 바로 붙음
+            useLobby.getState().addMadeSticker('made-lets-go', SHELF_STICKERS.length)
+            go('lobby')
+          }}
+        >
           스티커 붙이러 가기
         </Pressable>
       </motion.div>

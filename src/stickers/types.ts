@@ -1,5 +1,6 @@
 /** 스티커 묶음 — Figma 의 원본 시트 단위 */
-export type StickerPack = 'emotion' | 'typo' | 'rabbit'
+/** made = 오늘의 이야기로 만든 스티커 (스티커 완성 화면에서 로비로 들어옴) */
+export type StickerPack = 'emotion' | 'typo' | 'rabbit' | 'made'
 
 /** scripts/slice-stickers.py 가 만드는 원본 정보 */
 export interface StickerSource {

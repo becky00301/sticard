@@ -13,9 +13,15 @@ export interface ShelfSticker {
   /** 칸 너비 (Figma 124 또는 125) */
   width: number
   stickerId: string
-  crop: FigmaCrop
+  /** 시트에서 잘라 쓰는 스티커 — 없으면 그림 한 장 (만든 스티커) */
+  crop?: FigmaCrop
   /** 칸 안에서 스티커 상자 위치 (회전 전). rotate 는 CSS 각도(시계 방향 +), 상자 중심 기준 */
   box: { x: number; y: number; w: number; h: number; rotate?: number }
+}
+
+/** 만든 스티커 칸 — 다른 칸과 같은 너비, 그림 비율(1.2)대로 */
+export function madeShelfSticker(stickerId: string): ShelfSticker {
+  return { label: '11.30의 스티커', width: 124, stickerId, box: { x: 11, y: 21, w: 102, h: 85 } }
 }
 
 /** 스티커 칸 목록 — 첫 칸은 왼쪽으로 94px 가려진 채 시작한다 (Figma 그대로) */
