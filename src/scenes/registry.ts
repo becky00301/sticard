@@ -4,6 +4,8 @@ import { LobbyMain } from './lobby/LobbyMain'
 import { LobbySmall } from './lobby/LobbySmall'
 import { PrequestionMain } from './prequestion/PrequestionMain'
 import { StickerLoadingMain } from './sticker/StickerLoadingMain'
+import { StickerResultMain } from './sticker/StickerResultMain'
+import { StickerResultSmall } from './sticker/StickerResultSmall'
 import { TalkMain } from './sticker/TalkMain'
 import { TalkSmall } from './sticker/TalkSmall'
 import { PrequestionSmall } from './prequestion/PrequestionSmall'
@@ -153,9 +155,11 @@ export const SCENES: SceneDef[] = [
     id: 'sticker-result',
     title: '오늘의 스티커',
     section: 'episode',
-    figma: { small: '1483:16817', main: '1483:22253' },
+    // 오늘의 스티커 완성 — 스티커가 작았다가 통통 커짐, "스티커 붙이러 가기" → 메인 로비
+    figma: { small: '1500:9189', main: '1500:14324' },
     next: 'lobby',
-    ...placeholder,
+    Small: StickerResultSmall,
+    Main: StickerResultMain,
   },
 
   // ── 개발용 ──────────────────────────────────────────

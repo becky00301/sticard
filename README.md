@@ -128,6 +128,9 @@ npm run ios          # 아이패드 앱(Capacitor)으로 빌드하고 Xcode 열�
 - 다 말하면 **스티커 만드는 중** (`#/sticker-loading`, Figma 1500:14646): "스티커를 만들고 있어요..." + 점 카드 0 → 100% (5초) → 스티커 결과 (아직).
   점 카드는 카드 만들기와 같은 `DotField` (설정만 다름, Figma 20% 화면과 같게). 작은 화면은 이야기 4컷 그대로.
   개발할 때 `?progress=0.2#/sticker-loading` 로 멈춰 볼 수 있다
+- 다 만들면 **오늘의 스티커 완성** (`#/sticker-result`, Figma 1500:14324 / 모듈 1500:9189): 해 준 말(초록) + 완성 스티커가
+  **작았다가 통통 튀며 커진다** (15% → 119% → 100%) + 한마디 + "스티커 붙이러 가기"(메인 로비로).
+  스티커 그림은 Figma 화면 그대로 내보낸 것 (`src/scenes/sticker/assets/sticker-lets-go.webp`) — 말에 따라 바뀌는 건 AI 연결 뒤
 
 ## 손글씨 입력 (메인 로비 Balloon)
 
