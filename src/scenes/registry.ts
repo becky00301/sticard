@@ -2,6 +2,15 @@ import { DEFAULT_SCENE, SCENE_IDS, type SceneId } from '../flow/sceneIds'
 import { PlaceholderMain, PlaceholderSmall } from './_placeholder/Placeholder'
 import { LobbyMain } from './lobby/LobbyMain'
 import { LobbySmall } from './lobby/LobbySmall'
+import { PrequestionMain } from './prequestion/PrequestionMain'
+import { PrequestionSmall } from './prequestion/PrequestionSmall'
+import { CardRevealMain } from './cardmaking/CardRevealMain'
+import { CardMakingMain } from './cardmaking/CardMakingMain'
+import { CardMakingSmall } from './cardmaking/CardMakingSmall'
+import { KeywordDetailMain } from './keywords/KeywordDetailMain'
+import { KeywordDetailSmall } from './keywords/KeywordDetailSmall'
+import { KeywordsMain } from './keywords/KeywordsMain'
+import { KeywordsSmall } from './keywords/KeywordsSmall'
 import { TouchLabMain, TouchLabSmall } from './touch-lab/TouchLab'
 import type { SceneDef } from './types'
 
@@ -42,7 +51,8 @@ export const SCENES: SceneDef[] = [
     section: 'keyword',
     figma: { small: '1500:6662', main: '1500:13254' },
     next: 'keyword-detail',
-    ...placeholder,
+    Small: KeywordsSmall,
+    Main: KeywordsMain,
   },
   {
     id: 'keyword-detail',
@@ -50,7 +60,8 @@ export const SCENES: SceneDef[] = [
     section: 'keyword',
     figma: { small: '1500:9485', main: '1500:13623' },
     next: 'prequestion',
-    ...placeholder,
+    Small: KeywordDetailSmall,
+    Main: KeywordDetailMain,
   },
 
   // ── Today's Episode ─────────────────────────────────
@@ -58,25 +69,31 @@ export const SCENES: SceneDef[] = [
     id: 'prequestion',
     title: '사전질문',
     section: 'episode',
-    figma: { small: '1483:15324', main: '1483:19516' },
+    // 질문 3개를 한 화면 안에서 넘긴다: 본체 1500:11890 / 12215 / 12564, 모듈 1500:6993 / 7293 / 7593
+    figma: { small: '1500:6993', main: '1500:11890' },
     next: 'prequestion-done',
-    ...placeholder,
+    Small: PrequestionSmall,
+    Main: PrequestionMain,
   },
   {
     id: 'prequestion-done',
-    title: '사전질문 완료',
+    title: '카드 만드는 중',
     section: 'episode',
-    figma: { main: '1483:19844' },
+    // 구조도(키워드 → 답 요약 → 카드) + 점 카드 0 → 100%
+    figma: { small: '1500:8561', main: '1500:16454' },
     next: 'prequestion-done-2',
-    Main: PlaceholderMain,
+    Small: CardMakingSmall,
+    Main: CardMakingMain,
   },
   {
     id: 'prequestion-done-2',
-    title: '사전질문 완료 (2)',
+    title: '카드 뒷면 (뒤집어보세요)',
     section: 'episode',
-    figma: { main: '1483:20191' },
+    // 카드 뒷면 ("카드를 뒤집어보세요" / click!) → 누르면 그 자리에서 뒤집혀 앞면(이야기 소개 1500:15748)까지.
+    // 작은 화면은 구조도 그대로 (별 카드가 토끼 얼굴로 바뀜)
+    figma: { main: '1500:12913' },
     next: 'card-flip',
-    Main: PlaceholderMain,
+    Main: CardRevealMain,
   },
   {
     id: 'card-flip',

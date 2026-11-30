@@ -1,11 +1,25 @@
-import { useEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from 'react'
+import {
+  useEffect,
+  useImperativeHandle,
+  useRef,
+  useState,
+  type CSSProperties,
+  type PointerEvent as ReactPointerEvent,
+  type Ref,
+} from 'react'
 import { cx } from '../lib/cx'
 import { recognizeHandwriting, type InkStroke } from '../lib/handwriting'
 import { capturePointer } from '../touch/capture'
 import { useLatest } from '../touch/useLatest'
 import styles from './HandwritingPad.module.css'
 
+export interface HandwritingPadHandle {
+  /** 쉬는 시간을 기다리지 않고 지금 있는 잉크를 바로 글자로 바꾼다 (쓰는 중이면 손을 뗄 때까지 기다림) */
+  flush(): void
+}
+
 export interface HandwritingPadProps {
+  ref?: Ref<HandwritingPadHandle>
   /** 쓰는 영역 크기 (design px) — 부모를 꽉 채운다고 가정 */
   width: number
   height: number
@@ -40,6 +54,7 @@ const LONG_PRESS_MS = 450
  * 쓰는 동안 잉크를 보여 주고, 잠깐 멈추면 글자로 바꿔 onText 로 넘긴 뒤 잉크를 지운다.
  */
 export function HandwritingPad({
+  ref,
   width,
   height,
   onText,
@@ -58,6 +73,8 @@ export function HandwritingPad({
   const active = useRef<{ pointerId: number; stroke: LiveStroke; x0: number; y0: number; moved: boolean } | null>(null)
   const timer = useRef<number | undefined>(undefined)
   const abort = useRef<AbortController | null>(null)
+  /** 지금 글자로 바꾸는 중인 잉크 */
+  const inflight = useRef<LiveStroke[] | null>(null)
   const [, redraw] = useState(0)
   const [status, setStatus] = useState<'idle' | 'recognizing' | 'error'>('idle')
   const latest = useLatest({ onText, onTap, onLongPress, onWritingChange, preContext, language })
@@ -89,19 +106,23 @@ export function HandwritingPad({
     abort.current?.abort()
     const ac = new AbortController()
     abort.current = ac
+    inflight.current = ink
     setStatus('recognizing')
     try {
       const { preContext: pre, language: lang } = latest.current
       const candidates = await recognizeHandwriting(ink, { width, height, language: lang, preContext: pre, signal: ac.signal })
       if (ac.signal.aborted) return
+      inflight.current = null
+      // 앞 공백은 남긴다 (이어 쓴 단어 사이 띄어쓰기를 엔진이 넣어 줌)
+      const best = candidates[0]?.replace(/\s+$/, '')
+      // 글자를 먼저 넘기고 잉크를 지운다 (잉크가 사라졌다는 알림보다 글자가 먼저 가야 기다리던 쪽이 받는다)
+      if (best) latest.current.onText(best)
       // 인식하는 동안 새로 쓴 획이 없을 때만 지운다
       if (strokes.current === ink) clearInk()
       setStatus('idle')
-      // 앞 공백은 남긴다 (이어 쓴 단어 사이 띄어쓰기를 엔진이 넣어 줌)
-      const best = candidates[0]?.replace(/\s+$/, '')
-      if (best) latest.current.onText(best)
     } catch (err) {
       if (ac.signal.aborted) return
+      inflight.current = null
       console.warn(err)
       setStatus('error')
       window.setTimeout(() => {
@@ -110,6 +131,15 @@ export function HandwritingPad({
       }, 1500)
     }
   }
+
+  useImperativeHandle(ref, () => ({
+    flush() {
+      // 쓰는 중(손가락이 닿아 있음)이면 그대로 둔다 — 손을 떼면 평소처럼 잠깐 뒤 인식된다
+      if (active.current || !strokes.current.length || inflight.current === strokes.current) return
+      window.clearTimeout(timer.current)
+      void recognize()
+    },
+  }))
 
   const onPointerDown = (e: ReactPointerEvent<HTMLDivElement>) => {
     if (active.current) return

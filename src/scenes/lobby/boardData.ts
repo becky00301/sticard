@@ -157,8 +157,89 @@ export const BOARD_BALLOONS: Record<'bro' | 'record' | 'best' | 'sweet', BoardBa
   },
 }
 
-/** 보라 카드 (Rectangle 1954138871) */
-export const BOARD_PURPLE = { w: 228, h: 240, cx: 633.47, cy: 599.24, rotate: -10.8, color: '#abacff', radius: 19 }
+/** 화면에 똑바로 놓인 상자 (left, top, 크기) + 자기 중심 기준 회전 */
+export interface BoardBox {
+  left: number
+  top: number
+  w: number
+  h: number
+  rotate: number
+}
+
+/** 보라 카드 (Rectangle 1954138871) + 점무늬 글씨 두 조각 + 왼쪽 위 검은 동그라미 */
+export const BOARD_PURPLE = {
+  w: 228,
+  h: 240,
+  cx: 633.47,
+  cy: 599.24,
+  rotate: -10.8,
+  color: '#abacff',
+  radius: 19,
+  textA: { left: 596.07, top: 541, w: 81.68, h: 60.66, rotate: 0 },
+  textB: { left: 558, top: 606.44, w: 190.88, h: 70.56, rotate: 0 },
+  dot: { left: 520, top: 510, w: 37, h: 37, rotate: 0 },
+} as const
+
+/** 눈알 스티커 — 벡터 두 조각, 둘 다 13.71° (큰 조각 중심이 스티커 중심) */
+export const BOARD_EYES = {
+  w: 77.46,
+  h: 71.98,
+  cx: 405.43 + 77.46 / 2,
+  cy: 114.31 + 71.98 / 2,
+  rotate: 13.71,
+  pupil: { left: 406.36, top: 128.66, w: 29.31, h: 40.3, rotate: 13.71 },
+} as const
+
+/**
+ * 본체 콜라주 = 처음부터 붙어 있는 스티커들 (Figma 레이어 순서, 아래 → 위).
+ * 사용자가 붙인 것과 똑같이 옮기기·크기·회전·지우기가 된다.
+ */
+export type BoardPiece =
+  | { id: string; kind: 'card'; data: BoardCard }
+  | { id: string; kind: 'sticker'; data: BoardSticker }
+  | { id: string; kind: 'balloon'; data: BoardBalloon }
+  | { id: string; kind: 'purple'; data: typeof BOARD_PURPLE }
+  | { id: string; kind: 'eyes'; data: typeof BOARD_EYES }
+
+export const BOARD_PIECES: BoardPiece[] = [
+  { id: 'card-keycap', kind: 'card', data: BOARD_CARDS.keycap },
+  { id: 'card-butter', kind: 'card', data: BOARD_CARDS.butter },
+  { id: 'sticker-crush', kind: 'sticker', data: BOARD_STICKERS.crush },
+  { id: 'sticker-dizzy', kind: 'sticker', data: BOARD_STICKERS.dizzy },
+  { id: 'sticker-oops', kind: 'sticker', data: BOARD_STICKERS.oops },
+  { id: 'purple', kind: 'purple', data: BOARD_PURPLE },
+  { id: 'balloon-best', kind: 'balloon', data: BOARD_BALLOONS.best },
+  { id: 'eyes', kind: 'eyes', data: BOARD_EYES },
+  { id: 'sticker-hyped', kind: 'sticker', data: BOARD_STICKERS.hyped },
+  { id: 'balloon-sweet', kind: 'balloon', data: BOARD_BALLOONS.sweet },
+  { id: 'sticker-sleepy', kind: 'sticker', data: BOARD_STICKERS.sleepy },
+  { id: 'card-rabbit', kind: 'card', data: BOARD_CARDS.rabbit },
+  { id: 'balloon-record', kind: 'balloon', data: BOARD_BALLOONS.record },
+  { id: 'balloon-bro', kind: 'balloon', data: BOARD_BALLOONS.bro },
+]
+
+export const getBoardPiece = (id: string) => BOARD_PIECES.find((p) => p.id === id)
+
+/**
+ * 조각 안의 부품 자리 — 조각은 (cx, cy) 를 중심으로 rotate 만큼 돌아가 있으므로,
+ * 화면 기준 상자(box)가 원래 자리에 똑같이 보이도록 조각 안쪽 좌표·회전으로 바꾼다.
+ * (w, h) 는 조각 상자 크기 — 결과 left/top 은 그 상자의 왼쪽 위 기준
+ */
+export function placeInPiece(box: BoardBox, piece: { cx: number; cy: number; rotate: number; w: number; h: number }) {
+  const dx = box.left + box.w / 2 - piece.cx
+  const dy = box.top + box.h / 2 - piece.cy
+  const a = (-piece.rotate * Math.PI) / 180
+  const lx = dx * Math.cos(a) - dy * Math.sin(a)
+  const ly = dx * Math.sin(a) + dy * Math.cos(a)
+  const rotate = box.rotate - piece.rotate
+  return {
+    left: piece.w / 2 + lx - box.w / 2,
+    top: piece.h / 2 + ly - box.h / 2,
+    width: box.w,
+    height: box.h,
+    transform: rotate ? `rotate(${rotate}deg)` : undefined,
+  }
+}
 
 /** 사용자가 붙이는 요소 크기 */
 export const PLACE_SIZE = {

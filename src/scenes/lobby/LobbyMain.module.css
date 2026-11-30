@@ -17,11 +17,10 @@
   max-width: none;
 }
 
+/* 눈알 스티커 — 큰 조각 상자 크기 (그림자는 두 조각을 합친 모양에) */
 .eyes {
-  position: absolute;
-  inset: 0;
+  position: relative;
   filter: drop-shadow(0 4px 2px rgba(0, 0, 0, 0.25));
-  pointer-events: none;
 }
 
 .eyes img {
@@ -74,6 +73,8 @@
   left: 0;
   width: 639px;
   height: 750px;
+  /* 요소 z-index(잡으면 맨 위로)가 판 밖으로 새어 아래 흐림·버튼 위로 올라오지 않게 */
+  isolation: isolate;
 }
 
 /* 붙인 요소들이 움직이는 판 (콜라주 위) */
@@ -89,12 +90,30 @@
   left: 0;
 }
 
-/* 길게 누르면 나오는 지우기 버튼 — 요소 오른쪽 위 모서리 */
+/* 길게 누르면 나오는 지우기 버튼 — 요소 오른쪽 위 모서리 (화면 밖에 걸리면 보이는 모서리로) */
 .deleteWrap {
   position: absolute;
+  z-index: 1;
+}
+
+.deleteWrap[data-corner='tr'] {
   top: -14px;
   right: -14px;
-  z-index: 1;
+}
+
+.deleteWrap[data-corner='tl'] {
+  top: -14px;
+  left: -14px;
+}
+
+.deleteWrap[data-corner='br'] {
+  bottom: -14px;
+  right: -14px;
+}
+
+.deleteWrap[data-corner='bl'] {
+  bottom: -14px;
+  left: -14px;
 }
 
 .deleteButton {
@@ -139,4 +158,29 @@
   width: 10.887px;
   height: 10.887px;
   transform: translate(-50%, -50%);
+}
+
+/* 편집 중인 요소 테두리 */
+.editOutline {
+  position: absolute;
+  inset: -6px;
+  border: 2px solid var(--c-ink);
+  border-radius: 8px;
+  pointer-events: none;
+}
+
+/* 크기·회전 손잡이 (기본 오른쪽 아래) */
+.handle {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border: 2px solid var(--c-ink);
+  border-radius: 50%;
+  background: var(--c-white);
+  color: var(--c-ink);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
+  cursor: grab;
+  touch-action: none;
 }

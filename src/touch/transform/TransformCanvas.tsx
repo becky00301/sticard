@@ -87,6 +87,25 @@ type Register = (id: string, entry: ItemEntry) => () => void
 const RegistryCtx = createContext<Register | null>(null)
 const ActiveCtx = createContext<string | null>(null)
 
+/** 항목 안쪽(크기·회전 손잡이 등)에서 그 항목의 위치·크기·회전을 직접 바꿀 때 */
+export interface TransformItemControls {
+  mv: { x: MotionValue<number>; y: MotionValue<number>; scale: MotionValue<number>; rotate: MotionValue<number> }
+  /** 크기 범위 안으로 맞춘 배율 */
+  clampScale(scale: number): number
+  /** 맨 위로 올리기 */
+  bringToFront(): void
+  /** 바꾸기 끝 — onChangeEnd 로 알린다 */
+  commit(): void
+}
+const ItemCtx = createContext<TransformItemControls | null>(null)
+const LimitsCtx = createContext<{ minScale: number; maxScale: number; front(): number } | null>(null)
+
+export function useTransformItem() {
+  const c = useContext(ItemCtx)
+  if (!c) throw new Error('useTransformItem 은 <TransformItem> 안에서만 쓸 수 있습니다')
+  return c
+}
+
 export interface TransformCanvasProps extends HTMLAttributes<HTMLDivElement> {
   minScale?: number
   maxScale?: number
@@ -125,6 +144,7 @@ export function TransformCanvas({
   const canvasRef = useRef<HTMLDivElement>(null)
   const [activeId, setActiveId] = useState<string | null>(null)
   const limits = useLatest({ minScale, maxScale, keepInside, pinch, plainWheel, shouldBlockStart })
+  const limitsCtx = useMemo(() => ({ minScale, maxScale, front: () => ++zTop.current }), [minScale, maxScale])
 
   /** 캔버스 자신의 좌표 — 캔버스가 확대·축소된 판 안에 있어도 손가락과 똑같이 움직이게 */
   const toLocal = (clientX: number, clientY: number): Point => {
@@ -412,6 +432,7 @@ export function TransformCanvas({
 
   return (
     <RegistryCtx.Provider value={register}>
+      <LimitsCtx.Provider value={limitsCtx}>
       <ActiveCtx.Provider value={activeId}>
         <div
           {...rest}
@@ -425,6 +446,7 @@ export function TransformCanvas({
           {children}
         </div>
       </ActiveCtx.Provider>
+      </LimitsCtx.Provider>
     </RegistryCtx.Provider>
   )
 }
@@ -442,6 +464,18 @@ export function TransformItem(props: TransformItemProps) {
   const rotate = useMotionValue(props.initial?.rotate ?? 0)
   const z = useMotionValue(1)
   const mv = useMemo(() => ({ x, y, scale, rotate, z }), [x, y, scale, rotate, z])
+  const lim = useContext(LimitsCtx)
+  const controls = useMemo<TransformItemControls>(
+    () => ({
+      mv,
+      clampScale: (v) => clamp(v, lim?.minScale ?? 0, lim?.maxScale ?? Infinity),
+      bringToFront: () => {
+        if (lim) z.set(lim.front())
+      },
+      commit: () => latest.current.onChangeEnd?.({ x: x.get(), y: y.get(), scale: scale.get(), rotate: rotate.get() }),
+    }),
+    [mv, lim, latest, x, y, scale, rotate, z],
+  )
 
   useEffect(
     () => register(props.id, { mv, getElement: () => ref.current, props: latest }),
@@ -461,7 +495,7 @@ export function TransformItem(props: TransformItemProps) {
         animate={{ scale: active ? 1.04 : 1 }}
         transition={{ type: 'spring', stiffness: 600, damping: 30 }}
       >
-        {props.children}
+        <ItemCtx.Provider value={controls}>{props.children}</ItemCtx.Provider>
       </motion.div>
     </motion.div>
   )

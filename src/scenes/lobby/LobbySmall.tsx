@@ -12,7 +12,7 @@ import chevronSvg from './assets/chevron-down.svg'
 import { BalloonInput } from './BalloonInput'
 import { BALLOON_COLORS, SHELF_CARDS, SHELF_START_SCROLL, SHELF_STICKERS } from './lobbyData'
 import { LOBBY_MOTION as M } from './lobbyMotion'
-import { useLobby, type LobbyMode } from './lobbyStore'
+import { useLobby, type LobbyMode, isBalloonReady } from './lobbyStore'
 import { ModeToggle } from './ModeToggle'
 import styles from './LobbySmall.module.css'
 
@@ -213,7 +213,8 @@ function FadeBand() {
 function BalloonPanel() {
   const color = useLobby((s) => s.balloonColor)
   const setColor = useLobby((s) => s.setBalloonColor)
-  const isSel = useLobby((s) => s.selected?.kind === 'balloon')
+  // 글씨가 있으면 붙일 준비 완료 — 살짝 떠올라 있다 (큰 화면을 누르면 거기에 붙음)
+  const isSel = useLobby(isBalloonReady)
 
   return (
     <motion.div className={styles.fill} initial={{ opacity: 0 }} animate={fadeIn} exit={fadeOut}>
