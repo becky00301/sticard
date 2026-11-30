@@ -42,6 +42,14 @@ svg {
   -webkit-user-drag: none;
 }
 
+/* 글 입력 칸은 선택·커서·손글씨 입력(Scribble)이 되어야 한다 (iOS 에서 부모의 user-select:none 이 입력을 막는 문제) */
+input,
+textarea,
+[contenteditable] {
+  -webkit-user-select: text;
+  user-select: text;
+}
+
 button {
   margin: 0;
   padding: 0;

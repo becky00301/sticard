@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
 import { useStage } from '../device/StageContext'
 import { useLatest } from './useLatest'
+import { capturePointer } from './capture'
 
 export interface PressOptions {
   /** 손가락을 뗐을 때 (요소 안에서 떼야 실행) */
@@ -52,7 +53,7 @@ export function usePress(options: PressOptions) {
       const o = opts.current
       if (o.disabled || state.current) return
       if (e.pointerType === 'mouse' && e.button !== 0) return
-      e.currentTarget.setPointerCapture?.(e.pointerId)
+      capturePointer(e.currentTarget, e.pointerId)
       const s: PressState = {
         pointerId: e.pointerId,
         x: e.clientX,

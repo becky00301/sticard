@@ -1,5 +1,7 @@
 import { DEFAULT_SCENE, SCENE_IDS, type SceneId } from '../flow/sceneIds'
 import { PlaceholderMain, PlaceholderSmall } from './_placeholder/Placeholder'
+import { LobbyMain } from './lobby/LobbyMain'
+import { LobbySmall } from './lobby/LobbySmall'
 import { TouchLabMain, TouchLabSmall } from './touch-lab/TouchLab'
 import type { SceneDef } from './types'
 
@@ -9,6 +11,8 @@ const placeholder = { Small: PlaceholderSmall, Main: PlaceholderMain }
  * 전체 화면 목록.
  * 화면을 구현할 때는 placeholder 를 실제 컴포넌트로 바꿔 끼운다.
  *   예) { ..., Small: LobbySmall, Main: LobbyMain }
+ *
+ * Figma 노드 ID: 1500:* 는 최신. 1483:* 는 Figma 정리 전 ID 라 해당 화면을 만들 때 새로 찾아 바꾼다.
  */
 export const SCENES: SceneDef[] = [
   // ── Sticker ─────────────────────────────────────────
@@ -16,15 +20,17 @@ export const SCENES: SceneDef[] = [
     id: 'lobby',
     title: '메인 로비',
     section: 'sticker',
-    figma: { small: '1483:14247', main: '1483:17408' },
+    // 작은 화면 3종: Sticker 1500:5961 / Card 1500:17547 / Balloon 1500:18020, 토글 1500:17457
+    figma: { small: '1500:5961', main: '1500:9782' },
     next: 'calendar',
-    ...placeholder,
+    Small: LobbySmall,
+    Main: LobbyMain,
   },
   {
     id: 'calendar',
     title: '달력뷰',
     section: 'sticker',
-    figma: { small: '1483:14618', main: '1483:19357' },
+    figma: { small: '1500:6327', main: '1500:11731' },
     next: 'keywords',
     ...placeholder,
   },
@@ -34,7 +40,7 @@ export const SCENES: SceneDef[] = [
     id: 'keywords',
     title: '오늘의 키워드 정리',
     section: 'keyword',
-    figma: { small: '1483:14992', main: '1483:20864' },
+    figma: { small: '1500:6662', main: '1500:13254' },
     next: 'keyword-detail',
     ...placeholder,
   },
@@ -42,7 +48,7 @@ export const SCENES: SceneDef[] = [
     id: 'keyword-detail',
     title: '오늘의 키워드 정리 – 확대',
     section: 'keyword',
-    figma: { small: '1483:17113', main: '1483:21233' },
+    figma: { small: '1500:9485', main: '1500:13623' },
     next: 'prequestion',
     ...placeholder,
   },

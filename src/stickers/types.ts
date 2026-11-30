@@ -14,6 +14,8 @@ export interface StickerSource {
   height: number
   /** 원본 시트에서의 위치 [x, y, w, h] — Figma 크롭과 비교할 때 참고 */
   sheetRect: [number, number, number, number]
+  /** 원본 시트 전체 크기 [w, h] */
+  sheetSize: [number, number]
 }
 
 export interface Sticker extends StickerSource {

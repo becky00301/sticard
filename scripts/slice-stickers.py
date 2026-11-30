@@ -187,7 +187,7 @@ def slice_sheet(pack: str, filename: str, cols: int, rows: int, grow: int, names
             if near_full.any():
                 arr = np.array(crop)
                 arr[near_full, 3] = 0
-                crop = Image.fromarray(arr, "RGBA")
+                crop = Image.fromarray(arr)
         file = f"{pack}-{sid}.png"
         crop.save(OUT_DIR / file, optimize=True)
         results.append(
@@ -199,6 +199,7 @@ def slice_sheet(pack: str, filename: str, cols: int, rows: int, grow: int, names
                 "width": x1 - x0,
                 "height": y1 - y0,
                 "sheetRect": [x0, y0, x1 - x0, y1 - y0],
+                "sheetSize": [W, H],
             }
         )
         print(f"  {file:32s} {x1 - x0:4d}×{y1 - y0:<4d}  parts={len(keep)}")

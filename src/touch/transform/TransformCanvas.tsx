@@ -16,6 +16,7 @@ import { motion, useMotionValue, type MotionValue } from 'motion/react'
 import { useStage, type Point } from '../../device/StageContext'
 import { cx } from '../../lib/cx'
 import { useLatest } from '../useLatest'
+import { capturePointer } from '../capture'
 import styles from './TransformCanvas.module.css'
 
 /**
@@ -91,12 +92,26 @@ export interface TransformCanvasProps extends HTMLAttributes<HTMLDivElement> {
   maxScale?: number
   /** 스티커 중심이 캔버스 밖으로 나가지 않게 (기본 true) */
   keepInside?: boolean
+  /**
+   * 두 번째 손가락을 어떻게 쓸지
+   * - 'anywhere' (기본): 아무 데나 놓아도 잡은 항목의 크기·회전
+   * - 'same-item': 같은 항목 위에 놓을 때만 크기·회전. 다른 곳이면 항목을 놓아 주고
+   *   바깥(예: 화면 이동)에 양보한다
+   */
+  pinch?: 'anywhere' | 'same-item'
+  /** 마우스 휠(보조키 없이): 'scale' 항목 크기 (기본) / 'ignore' 무시하고 바깥에 넘김 (화면 이동용) */
+  plainWheel?: 'scale' | 'ignore'
+  /** true 를 돌려주면 새 항목 잡기를 시작하지 않는다 (다른 손가락이 이미 화면에 있을 때 등) */
+  shouldBlockStart?: () => boolean
 }
 
 export function TransformCanvas({
   minScale = 0.4,
   maxScale = 3,
   keepInside = true,
+  pinch = 'anywhere',
+  plainWheel = 'scale',
+  shouldBlockStart,
   className,
   children,
   ...rest
@@ -104,10 +119,30 @@ export function TransformCanvas({
   const stage = useStage()
   const items = useRef(new Map<string, ItemEntry>())
   const gesture = useRef<Gesture | null>(null)
+  /** 양보한 뒤 손을 뗄 때까지 무시할 손가락 */
+  const ignored = useRef(new Set<number>())
   const zTop = useRef(1)
   const canvasRef = useRef<HTMLDivElement>(null)
   const [activeId, setActiveId] = useState<string | null>(null)
-  const limits = useLatest({ minScale, maxScale, keepInside })
+  const limits = useLatest({ minScale, maxScale, keepInside, pinch, plainWheel, shouldBlockStart })
+
+  /** 캔버스 자신의 좌표 — 캔버스가 확대·축소된 판 안에 있어도 손가락과 똑같이 움직이게 */
+  const toLocal = (clientX: number, clientY: number): Point => {
+    const el = canvasRef.current
+    if (!el || !el.offsetWidth || !el.offsetHeight) return stage.clientToStage(clientX, clientY)
+    const r = el.getBoundingClientRect()
+    return { x: (clientX - r.left) / (r.width / el.offsetWidth), y: (clientY - r.top) / (r.height / el.offsetHeight) }
+  }
+
+  /** 잡고 있던 항목을 놓아 주고(지금 위치로 확정), 그 손가락들은 뗄 때까지 무시 */
+  const yieldGesture = (g: Gesture) => {
+    window.clearTimeout(g.longTimer)
+    g.pointers.forEach((_, id) => ignored.current.add(id))
+    gesture.current = null
+    setActiveId(null)
+    const entry = items.current.get(g.id)
+    if (entry && g.moved) entry.props.current?.onChangeEnd?.(readTransform(entry))
+  }
 
   const register = useCallback<Register>((id, entry) => {
     items.current.set(id, entry)
@@ -128,8 +163,24 @@ export function TransformCanvas({
   }
 
   const onPointerDown = (e: ReactPointerEvent<HTMLDivElement>) => {
+    if (e.isPrimary) {
+      // 새 첫 손가락 = 화면에 닿아 있던 손가락이 없다는 뜻. 놓친 pointerup 으로 남은 기록은 버린다
+      ignored.current.clear()
+      const stale = gesture.current
+      if (stale) {
+        window.clearTimeout(stale.longTimer)
+        gesture.current = null
+        setActiveId(null)
+      }
+    }
+    if (ignored.current.size) {
+      // 양보한 손가락이 아직 화면에 있으면, 새로 닿은 손가락도 같은 묶음으로 보고 무시
+      ignored.current.add(e.pointerId)
+      return
+    }
     let g = gesture.current
     if (!g) {
+      if (!e.isPrimary && limits.current.shouldBlockStart?.()) return
       const itemEl = (e.target as Element).closest<HTMLElement>('[data-transform-item]')
       const id = itemEl?.dataset.transformItem
       const entry = id ? items.current.get(id) : undefined
@@ -164,9 +215,16 @@ export function TransformCanvas({
       }
     } else if (g.pointers.size >= 2) {
       return
+    } else if (limits.current.pinch === 'same-item') {
+      const onSame = (e.target as Element).closest<HTMLElement>('[data-transform-item]')?.dataset.transformItem === g.id
+      if (!onSame) {
+        ignored.current.add(e.pointerId)
+        yieldGesture(g)
+        return
+      }
     }
-    e.currentTarget.setPointerCapture?.(e.pointerId)
-    g.pointers.set(e.pointerId, stage.clientToStage(e.clientX, e.clientY))
+    capturePointer(e.currentTarget, e.pointerId)
+    g.pointers.set(e.pointerId, toLocal(e.clientX, e.clientY))
     g.maxPointers = Math.max(g.maxPointers, g.pointers.size)
     rebase(g)
   }
@@ -174,7 +232,7 @@ export function TransformCanvas({
   const onPointerMove = (e: ReactPointerEvent<HTMLDivElement>) => {
     const g = gesture.current
     if (!g || !g.pointers.has(e.pointerId)) return
-    g.pointers.set(e.pointerId, stage.clientToStage(e.clientX, e.clientY))
+    g.pointers.set(e.pointerId, toLocal(e.clientX, e.clientY))
     const entry = items.current.get(g.id)
     if (!entry) return
 
@@ -217,6 +275,7 @@ export function TransformCanvas({
   }
 
   const onPointerEnd = (e: ReactPointerEvent<HTMLDivElement>) => {
+    if (ignored.current.delete(e.pointerId)) return
     const g = gesture.current
     if (!g || !g.pointers.has(e.pointerId)) return
     g.pointers.delete(e.pointerId)
@@ -244,7 +303,8 @@ export function TransformCanvas({
   )
 
   // ── 마우스·트랙패드 (맥에서 테스트할 때) ─────────────────────
-  // 휠 / 트랙패드 핀치 = 크기, ⌥(Option)·Shift + 휠 = 회전, Safari 트랙패드 회전 제스처 = 회전
+  // 트랙패드 핀치(ctrl + 휠) = 크기, ⌥(Option) + 휠 = 회전, 그냥 휠 = 크기 (plainWheel='ignore' 면 바깥으로 넘김)
+  // Safari 트랙패드 핀치·회전 제스처 = 크기·회전. 처리한 이벤트는 바깥(화면 이동 등)으로 번지지 않게 막는다.
   useEffect(() => {
     const canvas = canvasRef.current
     if (!canvas) return
@@ -270,9 +330,11 @@ export function TransformCanvas({
 
     const onWheel = (e: WheelEvent) => {
       if (gesture.current || pinch) return
+      if (!e.ctrlKey && !e.altKey && limits.current.plainWheel === 'ignore') return
       const hit = itemAt(e.target)
       if (!hit) return
       e.preventDefault()
+      e.stopPropagation()
       if (!wheel || wheel.id !== hit.id) {
         if (wheel) {
           window.clearTimeout(wheel.timer)
@@ -292,7 +354,7 @@ export function TransformCanvas({
       const dx = e.deltaX * unit
       const dy = e.deltaY * unit
       const mv = hit.entry.mv
-      if (e.altKey || e.shiftKey) {
+      if (e.altKey) {
         mv.rotate.set(mv.rotate.get() + (Math.abs(dx) > Math.abs(dy) ? dx : dy) * 0.25)
       } else {
         const { minScale: lo, maxScale: hi } = limits.current
@@ -308,12 +370,14 @@ export function TransformCanvas({
       const hit = itemAt(e.target)
       if (!hit) return
       e.preventDefault()
+      e.stopPropagation()
       begin(hit.id, hit.entry)
       pinch = { id: hit.id, base: readTransform(hit.entry) }
     }
     const onGestureChange = (e: Event) => {
       if (!pinch) return
       e.preventDefault()
+      e.stopPropagation()
       const entry = items.current.get(pinch.id)
       if (!entry) return
       const g = e as Event & { scale: number; rotation: number }
@@ -324,6 +388,7 @@ export function TransformCanvas({
     const onGestureEnd = (e: Event) => {
       if (!pinch) return
       e.preventDefault()
+      e.stopPropagation()
       const id = pinch.id
       pinch = null
       finish(id)

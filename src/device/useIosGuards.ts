@@ -11,6 +11,9 @@ import { useEffect } from 'react'
 export function useIosGuards() {
   useEffect(() => {
     const prevent = (e: Event) => {
+      // 글 입력 칸에서는 길게 눌러 붙여넣기 메뉴 등을 허용
+      const t = e.target as Element | null
+      if (e.type === 'contextmenu' && t?.closest?.('input, textarea, [contenteditable]')) return
       if (e.cancelable) e.preventDefault()
     }
     const preventMultiTouch = (e: TouchEvent) => {

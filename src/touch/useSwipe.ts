@@ -1,6 +1,7 @@
 import { useCallback, useRef, type PointerEvent as ReactPointerEvent } from 'react'
 import { useStage } from '../device/StageContext'
 import { useLatest } from './useLatest'
+import { capturePointer } from './capture'
 
 export type SwipeDirection = 'left' | 'right' | 'up' | 'down'
 
@@ -39,7 +40,7 @@ export function useSwipe(options: SwipeOptions) {
     (e: ReactPointerEvent<HTMLElement>) => {
       if (state.current) return
       if (e.pointerType === 'mouse' && e.button !== 0) return
-      e.currentTarget.setPointerCapture?.(e.pointerId)
+      capturePointer(e.currentTarget, e.pointerId)
       const p = { x: e.clientX, y: e.clientY, t: e.timeStamp }
       state.current = { pointerId: e.pointerId, scale: getScale(), start: p, samples: [p] }
     },
