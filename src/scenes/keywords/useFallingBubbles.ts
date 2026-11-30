@@ -24,11 +24,16 @@ export const FALL = {
   grabStiffness: 0.25,
   /** 놓을 때 최대 속도 (px / 1/60초) */
   maxThrow: 45,
+  /** 어떤 경우에도 넘지 않는 속도 — 벽·바닥을 뚫고 빠지지 않게 */
+  maxSpeed: 60,
   /** 처음 줄 맞춤: 열 수, 첫 줄 중심 y, 줄 간격 */
   columns: 3,
   firstRowY: 200,
   rowGap: 212,
 }
+
+/** 물리 한 걸음 (ms) — 항상 이 길이로만 계산 */
+const STEP = 1000 / 120
 
 export interface Falling {
   /** 동그라미 DOM — 위치·회전은 여기서 매 프레임 직접 바꾼다 (React 다시 그리기 없음) */
@@ -102,6 +107,7 @@ export function useFallingBubbles(count: number, size: number, resume = false): 
     const minX = -FALL.sideOverhang + r
     const maxX = W + FALL.sideOverhang - r
     const minY = r
+    const maxY = H - r
     const draw = () => {
       bodies.forEach((b, i) => {
         const el = els.current[i]
@@ -116,6 +122,8 @@ export function useFallingBubbles(count: number, size: number, resume = false): 
 
     let raf = 0
     let last = 0
+    /** 아직 계산 안 한 시간 (ms) — 항상 같은 길이(STEP)로만 계산하고 남는 시간은 다음 프레임으로 넘긴다 */
+    let acc = 0
     let running = false
     // 이어서 보여 줄 때는 줄 맞춤·흔들기 없이 멈춘 그대로
     let started = !!from
@@ -129,25 +137,29 @@ export function useFallingBubbles(count: number, size: number, resume = false): 
       })
     }
     const step = (now: number) => {
-      // 탭이 잠깐 멈췄다 돌아와도 한 번에 크게 뛰지 않게 끊어서 계산
-      let dt = Math.min(now - last, 100)
+      // 물리는 항상 같은 길이(1/120초)로만 계산한다.
+      // 프레임 간격이 들쭉날쭉한 기기(아이패드 120Hz·Safari)에서 남는 짧은 시간을 따로 계산하면
+      // matter-js 가 속도를 수십~수백 배로 잘못 키워 동그라미가 튀어 사라진다 — 남는 시간은 다음 프레임으로 넘긴다.
+      // (탭이 잠깐 멈췄다 돌아와도 한 번에 크게 뛰지 않게 최대 100ms 까지만)
+      acc = Math.min(acc + Math.max(0, now - last), 100)
       last = now
-      while (dt > 0) {
-        const d = Math.min(dt, 1000 / 60)
-        Engine.update(engine, d)
-        dt -= d
+      while (acc >= STEP) {
+        Engine.update(engine, STEP)
+        acc -= STEP
         for (const b of bodies) {
           // 벽 안쪽에 딱 가둔다 — 손가락 스프링·센 던지기로 벽에 파고들어도 튕겨 나가지 않게
           const { x, y } = b.position
           const cx = Math.max(minX, Math.min(maxX, x))
-          const cy = Math.max(minY, y)
+          const cy = Math.max(minY, Math.min(maxY, y))
           if (cx !== x || cy !== y) {
             Body.setPosition(b, { x: cx, y: cy })
             Body.setVelocity(b, {
               x: cx !== x ? -b.velocity.x * FALL.restitution : b.velocity.x,
-              y: cy !== y ? Math.abs(b.velocity.y) * FALL.restitution : b.velocity.y,
+              y: cy !== y ? -b.velocity.y * FALL.restitution : b.velocity.y,
             })
           }
+          const sp = Math.hypot(b.velocity.x, b.velocity.y)
+          if (sp > FALL.maxSpeed) Body.setVelocity(b, { x: (b.velocity.x / sp) * FALL.maxSpeed, y: (b.velocity.y / sp) * FALL.maxSpeed })
           if (b.angle > maxA || b.angle < -maxA) {
             Body.setAngle(b, Math.max(-maxA, Math.min(maxA, b.angle)))
             Body.setAngularVelocity(b, 0)
@@ -167,6 +179,7 @@ export function useFallingBubbles(count: number, size: number, resume = false): 
       if (running) return
       running = true
       last = performance.now()
+      acc = 0
       raf = requestAnimationFrame(step)
     }
     // 이어서 보여 줄 때는 바로 계산을 이어 간다 (떠나기 직전 움직이던 것이 마저 내려앉도록)
