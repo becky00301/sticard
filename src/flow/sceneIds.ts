@@ -15,6 +15,7 @@ export const SCENE_IDS = [
   'story-news',
   'story-voice',
   'sticker-making',
+  'sticker-loading',
   'sticker-result',
   'touch-lab',
 ] as const

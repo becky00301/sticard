@@ -12,7 +12,7 @@ import styles from './Talk.module.css'
  * 주인공에게 말 걸기 — 큰 화면. Figma "본체 - 이야기 뉴스1" (1500:13948).
  * 작은 화면의 이야기 4컷을 보며, 마이크를 누르고 주인공(토끼)에게 하고 싶은 말을 한다.
  * 말한 내용이 초록 글씨로 받아 적히고, 그 말에 따라 최종 스티커 모양이 달라진다 (다음 단계).
- * - 마이크 한 번: 듣기 시작 (파형이 움직이고 원이 숨 쉼) / 한 번 더: 끝 → 스티커 만들기
+ * - 마이크 한 번: 듣기 시작 (파형이 움직이고 원이 숨 쉼) / 한 번 더: 끝 → 스티커 만드는 중
  */
 
 /** 양옆 파형 막대 (Figma: x, y, 높이 — 폭 3, #18de50) */
@@ -41,7 +41,7 @@ export function TalkMain() {
     const said = speech.stop()
     setMessage(said)
     setDone(true)
-    window.setTimeout(() => go('sticker-result'), 700)
+    window.setTimeout(() => go('sticker-loading'), 700)
   }
 
   const live = speech.listening

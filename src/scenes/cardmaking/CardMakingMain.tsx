@@ -7,7 +7,7 @@ import chevronSvg from '../lobby/assets/chevron-down.svg'
 import { PRE_QUESTIONS } from '../prequestion/prequestionData'
 import { usePrequestion } from '../prequestion/prequestionStore'
 import { CARD_MAKING, cardDocked, cardProgress, cardReveal } from './cardProgress'
-import { DotField } from './DotField'
+import { CARD_DOTS, DotField } from './DotField'
 import styles from './CardMaking.module.css'
 
 /**
@@ -52,7 +52,7 @@ export function CardMakingMain() {
       <h1 className={styles.title}>카드를 만드는 중이에요...</h1>
 
       <div className={styles.card}>
-        <DotField className={styles.dots} />
+        <DotField progress={cardProgress} config={CARD_DOTS} className={styles.dots} />
       </div>
       <div className={styles.percent}>{percent}%</div>
 

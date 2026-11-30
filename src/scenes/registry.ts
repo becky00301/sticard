@@ -3,6 +3,7 @@ import { PlaceholderMain, PlaceholderSmall } from './_placeholder/Placeholder'
 import { LobbyMain } from './lobby/LobbyMain'
 import { LobbySmall } from './lobby/LobbySmall'
 import { PrequestionMain } from './prequestion/PrequestionMain'
+import { StickerLoadingMain } from './sticker/StickerLoadingMain'
 import { TalkMain } from './sticker/TalkMain'
 import { TalkSmall } from './sticker/TalkSmall'
 import { PrequestionSmall } from './prequestion/PrequestionSmall'
@@ -135,9 +136,18 @@ export const SCENES: SceneDef[] = [
     section: 'episode',
     // 이야기 4컷을 보며 주인공에게 하고 싶은 말 → 그 말에 따라 스티커 모양이 달라진다
     figma: { small: '1500:8890', main: '1500:13948' },
-    next: 'sticker-result',
+    next: 'sticker-loading',
     Small: TalkSmall,
     Main: TalkMain,
+  },
+  {
+    id: 'sticker-loading',
+    title: '스티커 만드는 중',
+    section: 'episode',
+    // 점 카드 0 → 100% (작은 화면은 이야기 4컷 그대로)
+    figma: { main: '1500:14646' },
+    next: 'sticker-result',
+    Main: StickerLoadingMain,
   },
   {
     id: 'sticker-result',
