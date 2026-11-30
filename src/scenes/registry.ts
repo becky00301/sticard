@@ -9,6 +9,8 @@ import { StickerResultSmall } from './sticker/StickerResultSmall'
 import { TalkMain } from './sticker/TalkMain'
 import { TalkSmall } from './sticker/TalkSmall'
 import { PrequestionSmall } from './prequestion/PrequestionSmall'
+import { CalendarMain } from './calendar/CalendarMain'
+import { CalendarSmall } from './calendar/CalendarSmall'
 import { CardRevealMain } from './cardmaking/CardRevealMain'
 import { CardMakingMain } from './cardmaking/CardMakingMain'
 import { CardMakingSmall } from './cardmaking/CardMakingSmall'
@@ -44,9 +46,11 @@ export const SCENES: SceneDef[] = [
     id: 'calendar',
     title: '달력뷰',
     section: 'sticker',
+    // 날마다 모은 스티커 한 달 — 작은 화면 화살표로 달 넘기기
     figma: { small: '1500:6327', main: '1500:11731' },
     next: 'keywords',
-    ...placeholder,
+    Small: CalendarSmall,
+    Main: CalendarMain,
   },
 
   // ── Today's Keyword ─────────────────────────────────

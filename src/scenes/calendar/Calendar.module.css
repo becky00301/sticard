@@ -1,0 +1,148 @@
+/* 달력뷰 — 값은 Figma 1500:11731 (본체) / 1500:6327 (모듈) 그대로 */
+
+.screen {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+
+/* ── 작은 화면 ── */
+
+.monthBlock {
+  position: absolute;
+  inset: 0;
+}
+
+/* 2026 (281, 42) 77×50 Jaro 40 — 가운데 319.5 */
+.year {
+  position: absolute;
+  top: 42px;
+  left: 319.5px;
+  translate: -50% 0;
+  color: #000;
+  font-family: var(--font-display);
+  font-size: 40px;
+  line-height: 50px;
+  white-space: nowrap;
+}
+
+/* 11 (281, 58) 77×160 Jaro 128 — 가운데 319.5 */
+.month {
+  position: absolute;
+  top: 58px;
+  left: 319.5px;
+  translate: -50% 0;
+  color: #000;
+  font-family: var(--font-display);
+  font-size: 128px;
+  line-height: 160px;
+  /* Figma 는 Jaro 광학 크기(opsz 6) 라 글자가 조금 좁다 — 앱의 Jaro 는 그 설정이 없어 자간으로 너비를 맞춤 (77) */
+  letter-spacing: -2.45px;
+  white-space: nowrap;
+}
+
+/* 점 화살표 (235, 132) 왼쪽 / (392.4, 132) 오른쪽(뒤집음) — 누르기 좋게 넉넉히 */
+.prev,
+.next {
+  position: absolute;
+  top: 122px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 31.38px;
+  height: 37.19px;
+}
+
+.prev {
+  left: 225px;
+}
+
+.next {
+  left: 382.4px;
+}
+
+.prev img,
+.next img {
+  display: block;
+  width: 11.38px;
+  height: 17.19px;
+}
+
+.next img {
+  transform: rotate(180deg);
+}
+
+/* ── 큰 화면 ── */
+
+/* 요일 S M T W T F S — y 19, 11px */
+.week {
+  position: absolute;
+  top: 19px;
+  translate: -50% 0;
+  color: #000;
+  font-family: var(--font-ko);
+  font-size: 11px;
+  line-height: 13px;
+}
+
+.monthLayer {
+  position: absolute;
+  inset: 0;
+}
+
+/* 칸 81.7 × 113, 모서리 8, 날짜 10px 위쪽 가운데 */
+.cell {
+  position: absolute;
+  width: 81.7px;
+  padding-top: 4px;
+  border-radius: 8px;
+  color: #000;
+  font-family: var(--font-ko);
+  font-size: 10px;
+  line-height: 12px;
+  text-align: center;
+}
+
+.stamp {
+  position: absolute;
+  pointer-events: none;
+}
+
+/* 아래 흰 흐림 (0, 618) 638×132 — 투명 → 흰색 */
+.fade {
+  position: absolute;
+  top: 618px;
+  left: 0;
+  width: 638px;
+  height: 132px;
+  background: linear-gradient(to bottom, rgba(255, 255, 255, 0), #fff);
+  pointer-events: none;
+}
+
+/* 메인버튼 (204, 651) */
+.mainButton {
+  position: absolute;
+  top: 651px;
+  left: 204px;
+  width: 231px;
+}
+
+/* 동그란 버튼 (560, 651) 60×60 */
+.gridButton {
+  position: absolute;
+  top: 651px;
+  left: 560px;
+  width: 60px;
+  height: 60px;
+  border: 1px solid #dadada;
+  border-radius: 100px;
+  background: #000;
+  box-shadow: 0 0 4px rgba(0, 0, 0, 0.1);
+}
+
+.gridButton img {
+  position: absolute;
+  width: 10.887px;
+  height: 10.887px;
+  transform: translate(-50%, -50%);
+}

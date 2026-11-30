@@ -19,11 +19,12 @@
   max-width: none;
 }
 
-/* (225, 168) Medium 15 */
+/* (225, 168) Medium 15 — 글이 길어져도 Figma 글 상자 가운데(319)에 */
 .smallSub {
   position: absolute;
   top: 168px;
-  left: 225px;
+  left: 319px;
+  translate: -50% 0;
   margin: 0;
   color: #000;
   font-family: var(--font-ko);
