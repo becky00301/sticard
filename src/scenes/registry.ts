@@ -3,6 +3,8 @@ import { PlaceholderMain, PlaceholderSmall } from './_placeholder/Placeholder'
 import { LobbyMain } from './lobby/LobbyMain'
 import { LobbySmall } from './lobby/LobbySmall'
 import { PrequestionMain } from './prequestion/PrequestionMain'
+import { TalkMain } from './sticker/TalkMain'
+import { TalkSmall } from './sticker/TalkSmall'
 import { PrequestionSmall } from './prequestion/PrequestionSmall'
 import { CardRevealMain } from './cardmaking/CardRevealMain'
 import { CardMakingMain } from './cardmaking/CardMakingMain'
@@ -129,11 +131,13 @@ export const SCENES: SceneDef[] = [
   },
   {
     id: 'sticker-making',
-    title: '스티커 만드는 중',
+    title: '주인공에게 말 걸기',
     section: 'episode',
-    figma: { main: '1483:22575' },
+    // 이야기 4컷을 보며 주인공에게 하고 싶은 말 → 그 말에 따라 스티커 모양이 달라진다
+    figma: { small: '1500:8890', main: '1500:13948' },
     next: 'sticker-result',
-    Main: PlaceholderMain,
+    Small: TalkSmall,
+    Main: TalkMain,
   },
   {
     id: 'sticker-result',
